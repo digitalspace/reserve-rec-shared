@@ -19,7 +19,7 @@ jobs:
         with:
           # Node 24 ships npm 11, which trusted publishing needs (11.5.1 or later).
           node-version: 24
-          registry-url: https://registry.npmjs.org
+          # No registry-url: its .npmrc needs NODE_AUTH_TOKEN set or yarn 1 fails; OIDC needs no .npmrc.
           # No dependency cache: a poisoned cache could run code that holds the OIDC token.
       - run: yarn install --silent --frozen-lockfile
       - run: yarn test
