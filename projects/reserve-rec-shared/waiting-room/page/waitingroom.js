@@ -639,13 +639,8 @@ function proceedToBooking() {
       { text: 'Continue', href: getReturnUrl() });
     return;
   }
+  // The SPA reloads, finds no admission and clears the cart flags itself.
   sessionStorage.setItem(BYPASS_GUARD_KEY, '1');
-  // Clear waitingRoomActive from cart items so the guard doesn't fire again
-  try {
-    var cartItems = JSON.parse(localStorage.getItem('bcparks-cart') || '[]');
-    var updated = cartItems.map(function (item) { return Object.assign({}, item, { waitingRoomActive: false }); });
-    localStorage.setItem('bcparks-cart', JSON.stringify(updated));
-  } catch (e) { /* ignore */ }
   window.location.href = getReturnUrl();
 }
 
