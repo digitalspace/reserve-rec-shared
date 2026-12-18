@@ -40,6 +40,6 @@ To try a change in an app before releasing, build here, run `npm pack` in `dist/
 
 1. Merge the changes to `main`.
 2. Create a GitHub release with a new tag `vX.Y.Z`. Bump the major version for a breaking change.
-3. Publishing the release runs `publish.yaml`, which tests, builds, sets the version from the tag and publishes to npm with the `NPM_TOKEN` secret, the same way as ngds-toolkit.
+3. Publishing the release runs `publish.yaml`, which tests, builds, sets the version from the tag and publishes to npm. It signs in through npm trusted publishing, so there is no npm token to keep, and npm adds provenance for each version.
 
 The release notes are the changelog; GitHub can generate them from the merged pull requests.
