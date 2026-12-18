@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "yarn",
+    "schematicCollections": [
+      "angular-eslint"
+    ]
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "reserve-rec-shared": {
+      "projectType": "library",
+      "root": "projects/reserve-rec-shared",
+      "sourceRoot": "projects/reserve-rec-shared/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/reserve-rec-shared/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/reserve-rec-shared/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/reserve-rec-shared/tsconfig.spec.json",
+            "include": [
+              "../**/*.spec.ts"
+            ]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/reserve-rec-shared/**/*.ts",
+              "projects/reserve-rec-shared/**/*.html"
+            ],
+            "eslintConfig": "projects/reserve-rec-shared/eslint.config.js"
+          }
+        }
+      }
+    }
+  }
+}
