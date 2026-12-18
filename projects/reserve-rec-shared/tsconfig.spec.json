@@ -6,7 +6,11 @@
     "outDir": "../../out-tsc/spec",
     "types": [
       "vitest/globals"
-    ]
+    ],
+    "paths": {
+      "@digitalspace/reserve-rec-shared": ["./src/public-api.ts"],
+      "@digitalspace/reserve-rec-shared/*": ["./*/src/public-api.ts"]
+    }
   },
   "include": [
     "src/**/*.d.ts",
