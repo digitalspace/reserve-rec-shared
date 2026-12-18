@@ -1,0 +1,32 @@
+name: Publish to npm
+
+# Publishing a GitHub release tagged vX.Y.Z publishes that version.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish @digitalspace/reserve-rec-shared
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          registry-url: https://registry.npmjs.org
+      - run: yarn install --silent --frozen-lockfile
+      - run: yarn test
+      - run: yarn build
+      - name: Publish
+        working-directory: dist/reserve-rec-shared
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          npm version "${TAG#v}" --no-git-tag-version
+          npm publish --access public
