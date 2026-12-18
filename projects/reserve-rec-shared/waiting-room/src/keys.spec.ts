@@ -1,4 +1,4 @@
-import { mode2FacilityKey, waitingRoomStorageKeys } from './keys';
+import { mode2FacilityKey, mode2JoinParams, waitingRoomStorageKeys } from './keys';
 
 describe('waitingRoomStorageKeys', () => {
   it('keeps the unsuffixed keys for day use', () => {
@@ -20,5 +20,15 @@ describe('mode2FacilityKey', () => {
 
   it('names other queues after the offering', () => {
     expect(mode2FacilityKey('backcountry')).toBe('MODE2#backcountry#1');
+  });
+});
+
+describe('mode2JoinParams', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('dates the join on the visitor\'s local day, not UTC', () => {
+    vi.stubEnv('TZ', 'America/Vancouver');
+
+    expect(mode2JoinParams('backcountry', new Date(Date.UTC(2027, 0, 1, 5, 0))).startDate).toBe('2026-12-31');
   });
 });
