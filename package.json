@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "build": "ng build",
+    "build": "ng build && node scripts/build-waiting-room-page.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "lint": "ng lint"
@@ -21,10 +21,14 @@
     "@angular/build": "^21.2.34",
     "@angular/cli": "^21.2.34",
     "@angular/compiler-cli": "^21.2.0",
+    "@angular/router": "^21.2.0",
     "@eslint/js": "^10.0.1",
+    "@types/luxon": "^3.7.6",
     "angular-eslint": "21.4.0",
+    "esbuild": "0.28.1",
     "eslint": "^10.3.0",
     "jsdom": "^28.0.0",
+    "luxon": "^3.6.1",
     "ng-packagr": "^21.2.0",
     "prettier": "^3.8.1",
     "typescript": "~5.9.2",

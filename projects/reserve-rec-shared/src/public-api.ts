@@ -1,1 +1,1 @@
-export type { Offering } from './offering';
+export { OFFERINGS, type Offering } from './offering';
