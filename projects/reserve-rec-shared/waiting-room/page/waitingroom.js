@@ -317,9 +317,16 @@ function formatRemaining(diff) {
   return [h, m, s].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
 }
 
+// Park time, not the viewer's: a visitor elsewhere is told the Pacific hour. The
+// ICU zone abbreviation is still "PDT" year-round, so the label is written out.
 function formatOpensAt(date) {
   return 'Opens at '
-    + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+    + date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'America/Vancouver',
+    })
+    + ' PCT';
 }
 
 // Ticks once now, then every second; onZero runs once when the target passes.
