@@ -692,11 +692,13 @@ async function handleAdmission() {
 }
 
 // ── Auth redirect ─────────────────────────────────────────────────────────
-// The SPA restores returnUrl via router.navigateByUrl, so prefer the SPA path over this page's URL.
+// The SPA restores this with router.navigateByUrl, which takes a route path: with
+// <base href> or an origin on it nothing matches and the wildcard lands them home.
 function saveReturnUrl() {
   var p = new URLSearchParams(window.location.search);
-  var raw = p.get('returnUrl');
-  sessionStorage.setItem('returnUrl', resolveAppPath(raw) ? raw : window.location.href);
+  var appPath = resolveAppPath(p.get('returnUrl'));
+  if (appPath) sessionStorage.setItem('returnUrl', appPath.slice(APP_BASE.length - 1));
+  else sessionStorage.removeItem('returnUrl');
 }
 
 function redirectToLogin() {
