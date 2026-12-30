@@ -1,6 +1,6 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { lastValueFrom } from 'rxjs';
-import type { AdmissionContext } from './admission';
+import { queueIdOf, type AdmissionContext } from './admission';
 import { WAITING_ROOM_CONFIG } from './config';
 import { WAITING_ROOM_HOST, type WaitingRoomHost } from './host';
 import { mode2FacilityKey, mode2JoinParams, waitingRoomStorageKeys } from './keys';
@@ -9,8 +9,8 @@ import { ServerTimeService } from './server-time.service';
 const LOOP_CLAIMS = 3;
 const LOOP_WINDOW_MS = 60 * 1000;
 
-interface ApiData {
-  data?: { active?: unknown; tokenExpiry?: unknown };
+interface Mode2Status {
+  data?: { active?: unknown };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,7 +33,7 @@ export class WaitingRoomService {
   async loadMode2Status(): Promise<void> {
     try {
       const res = await lastValueFrom(this.host.get('waiting-room/mode2/status', { offering: this.offering }));
-      this.mode2Active.set((res as ApiData | null)?.data?.active === true);
+      this.mode2Active.set((res as Mode2Status | null)?.data?.active === true);
     } catch {
       // Fail open: the API still holds bookings that lack an admission.
       this.mode2Active.set(false);
@@ -86,14 +86,17 @@ export class WaitingRoomService {
   }
 
   async sendHeartbeat(): Promise<void> {
+    const sent = this.getAdmission();
+    if (!sent) return;
+    const queueId = queueIdOf(sent);
     try {
-      const res = await lastValueFrom(this.host.post('waiting-room/heartbeat', {}));
-      const newExpiry = (res as ApiData | null)?.data?.tokenExpiry;
-      if (newExpiry) {
-        const admission = this.getAdmission();
-        if (admission) {
-          sessionStorage.setItem(this.keys.admission, JSON.stringify({ ...admission, tokenExpiry: newExpiry }));
-        }
+      const res = await lastValueFrom(this.host.post('waiting-room/heartbeat', { queueId }));
+      // Unlike most endpoints, the heartbeat returns its fields without a data wrapper.
+      const tokenExpiry = (res as Partial<AdmissionContext> | null)?.tokenExpiry;
+      // Read again: the admission may have been cleared or replaced while the request ran.
+      const admission = this.getAdmission();
+      if (tokenExpiry && admission && queueIdOf(admission) === queueId) {
+        sessionStorage.setItem(this.keys.admission, JSON.stringify({ ...admission, tokenExpiry }));
       }
     } catch (err) {
       console.warn('Waiting room heartbeat failed:', err);

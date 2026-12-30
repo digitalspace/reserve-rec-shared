@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
+import type { WaitingRoomHost } from './host';
 import { mode2FacilityKey, waitingRoomStorageKeys } from './keys';
 import { ServerTimeService } from './server-time.service';
 import { OFFERING_CASES, configureWaitingRoom, storeAdmission, stubHost } from './testing/waiting-room-testing';
@@ -14,6 +15,7 @@ describe.each(OFFERING_CASES)('WaitingRoomService for $offering', ({ offering, o
   const keys = waitingRoomStorageKeys(offering);
   const MODE2 = mode2FacilityKey(offering);
   const get = vi.fn(() => of({ data: { active: true } }));
+  const post = vi.fn<WaitingRoomHost['post']>();
   let service: WaitingRoomService;
   let serverTime: ServerTimeService;
 
@@ -26,7 +28,8 @@ describe.each(OFFERING_CASES)('WaitingRoomService for $offering', ({ offering, o
     vi.setSystemTime(deviceNow);
     sessionStorage.clear();
     get.mockClear();
-    configureWaitingRoom(offering, stubHost({ get }));
+    post.mockReset();
+    configureWaitingRoom(offering, stubHost({ get, post }));
     service = TestBed.inject(WaitingRoomService);
     serverTime = TestBed.inject(ServerTimeService);
   });
@@ -96,6 +99,51 @@ describe.each(OFFERING_CASES)('WaitingRoomService for $offering', ({ offering, o
       store(deviceNow + 10 * 60 * 1000, mode2FacilityKey(other));
 
       expect(service.hasValidAdmission(MODE2, '')).toBe(false);
+    });
+  });
+
+  describe('sendHeartbeat', () => {
+    const renewedExpiry = Math.floor((deviceNow + FIFTEEN_MIN) / 1000);
+
+    it.each([['facility', FACILITY], ['Mode 2', MODE2]])('names the %s queue and stores the new expiry', async (_, facilityKey) => {
+      post.mockReturnValue(of({ tokenExpiry: renewedExpiry, maxExpiryTime: renewedExpiry }));
+      store(deviceNow + 10 * 60 * 1000, facilityKey);
+
+      await service.sendHeartbeat();
+
+      expect(post).toHaveBeenCalledExactlyOnceWith('waiting-room/heartbeat', { queueId: `QUEUE#${facilityKey}#${DATE}` });
+      expect(service.getAdmission()).toEqual({ facilityKey, dateKey: DATE, tokenExpiry: renewedExpiry, admittedAt: 0 });
+    });
+
+    it('sends nothing without an admission', async () => {
+      await service.sendHeartbeat();
+
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it('does not bring back an admission cleared while the request ran', async () => {
+      const reply = new Subject<unknown>();
+      post.mockReturnValue(reply);
+      store(deviceNow + 10 * 60 * 1000);
+
+      const heartbeat = service.sendHeartbeat();
+      service.clearAdmission();
+      reply.next({ tokenExpiry: renewedExpiry });
+      reply.complete();
+      await heartbeat;
+
+      expect(service.getAdmission()).toBeNull();
+    });
+
+    it('keeps the stored admission when the heartbeat fails', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      post.mockReturnValue(throwError(() => new Error('403')));
+      store(deviceNow + 10 * 60 * 1000);
+      const before = service.getAdmission();
+
+      await service.sendHeartbeat();
+
+      expect(service.getAdmission()).toEqual(before);
     });
   });
 
