@@ -21,7 +21,7 @@ describe.each(OFFERING_CASES)('AdmissionCountdownComponent for $offering', ({ of
     vi.useFakeTimers();
     vi.setSystemTime(deviceNow);
     sessionStorage.clear();
-    configureWaitingRoom(offering, stubHost({ post: () => of({ data: { tokenExpiry: renewedExpiry } }) }));
+    configureWaitingRoom(offering, stubHost({ post: () => of({ tokenExpiry: renewedExpiry, maxExpiryTime: renewedExpiry }) }));
     TestBed.inject(ServerTimeService).record({ serverTime: serverNow });
     waitingRoomService = TestBed.inject(WaitingRoomService);
     component = TestBed.runInInjectionContext(() => new AdmissionCountdownComponent());
